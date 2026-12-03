@@ -11,9 +11,14 @@ on:
 
 jobs:
   testflight:
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          x=$(ls -d /Applications/Xcode_*.app | sort -V | tail -n 1)
+          echo "Using $x"; sudo xcode-select -s "$x"; xcodebuild -version
 
       - name: Check secrets
         env:

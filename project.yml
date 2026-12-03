@@ -29,6 +29,7 @@ targets:
         UILaunchScreen: {}
         ITSAppUsesNonExemptEncryption: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIRequiresFullScreen: true
         NSLocationWhenInUseUsageDescription: نستخدم موقعك لحساب مواقيت الصلاة واتجاه القبلة بدقة.
     entitlements:
       path: App/Almuadhin.entitlements
