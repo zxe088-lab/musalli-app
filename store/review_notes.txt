@@ -1,0 +1,3 @@
+Al-Muadhin is an Arabic prayer-times app. No account or login is needed.
+Location (When In Use) is used only on the device to calculate prayer times and the Qibla direction; users can instead pick a city in Settings. Notifications are local alerts at prayer times (scheduled on the device). The app has no backend, no ads and collects no data.
+The Qibla compass needs a real device with a magnetometer.

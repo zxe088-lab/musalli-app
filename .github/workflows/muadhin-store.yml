@@ -1,0 +1,78 @@
+name: Muadhin App Store page
+
+# يصوّر شاشات «المؤذّن» على محاكي آيفون 6.9 بوصة، ويعبّي صفحة المتجر، ويقدّمه للمراجعة.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['store/**', '.github/workflows/muadhin-store.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  store:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          x=$(ls -d /Applications/Xcode_*.app | sort -V | tail -n 1)
+          sudo xcode-select -s "$x"; xcodebuild -version
+
+      - name: Build for simulator
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          ds=[d for r,l in json.load(sys.stdin)['devices'].items() if 'iOS' in r for d in l]
+          pm=[d for d in ds if 'Pro Max' in d['name']] or ds
+          print(sorted(pm,key=lambda d:d['name'])[-1]['udid'])")
+          echo "UDID=$UDID" >> $GITHUB_ENV
+          xcrun simctl list devices | grep "$UDID"
+          xcodebuild -project Almuadhin.xcodeproj -scheme Almuadhin -configuration Release \
+            -destination "id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -n 20
+
+      - name: Take screenshots
+        run: |
+          set -x
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 --dataNetwork wifi
+          APP=$(find build/Build/Products -name 'Almuadhin.app' -maxdepth 3 | head -1)
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl privacy "$UDID" grant location com.zxe088.almuadhin
+          xcrun simctl location "$UDID" set 21.4225,39.8262
+          mkdir -p shots; n=1
+          for s in home adhkar widget week tasbih zakat; do
+            xcrun simctl launch --terminate-running-process "$UDID" com.zxe088.almuadhin -screen "$s"
+            sleep 6
+            xcrun simctl io "$UDID" screenshot "shots/$n-$s.png"; n=$((n+1))
+          done
+          sips -g pixelWidth -g pixelHeight shots/*.png | head -6
+
+      - name: Save screenshots to repo
+        run: |
+          rm -rf store/screenshots && mkdir -p store/screenshots && cp shots/*.png store/screenshots/
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add store/screenshots
+          git commit -m "المؤذّن: صور المتجر [skip ci]" || exit 0
+          git pull --rebase -q origin main && git push -q origin HEAD:main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fill App Store page and submit
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APP_STORE_DIR: store
+          SCREENSHOTS_DIR: shots
+          SUBMIT: "1"
+        run: |
+          pip install 'pyjwt[crypto]' requests
+          python tools/asc_setup.py

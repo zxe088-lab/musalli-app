@@ -8,20 +8,16 @@ Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, REVIEW_* (optional).
 import hashlib, json, os, sys, time, pathlib
 import jwt, requests
 
-BUNDLE = "com.zxe088.hasabati"
-LOCALE = "ar-SA"
-HERE = pathlib.Path(__file__).parent
+HERE = pathlib.Path(os.getenv("APP_STORE_DIR") or pathlib.Path(__file__).parent)
+CFG = json.loads((HERE / "config.json").read_text(encoding="utf-8"))
+BUNDLE = CFG["bundle"]
+LOCALE = CFG.get("locale", "ar-SA")
 API = "https://api.appstoreconnect.apple.com"
-PRIVACY_URL = "https://raw.githack.com/zxe088-lab/musalli-app/main/hasabati/store/privacy.html"
-SUPPORT_URL = "https://raw.githack.com/zxe088-lab/musalli-app/main/hasabati/store/support.html"
-
-META = {
-    "name": "حاسباتي - حاسبة التاجر",
-    "subtitle": "صافي البيع، الخصم، العملات",
-    "keywords": "حاسبة,تقسيط,صافي,عمولة,خصم,ضريبة,تاجر,متجر,عملات,تحويل,نسبة,مبيعات,ربح",
-    "promo": "احسب صافي مبيعاتك بعد العمولة والضريبة في ثانية.",
-    "description": (HERE / "description.txt").read_text(encoding="utf-8").strip(),
-}
+PRIVACY_URL = CFG["privacy_url"]
+SUPPORT_URL = CFG["support_url"]
+SHOTS = pathlib.Path(os.getenv("SCREENSHOTS_DIR") or HERE / "screenshots")
+META = {k: CFG[k] for k in ("name", "subtitle", "keywords", "promo")}
+META["description"] = (HERE / "description.txt").read_text(encoding="utf-8").strip()
 problems = []
 
 
@@ -72,8 +68,8 @@ def app_info(app):
     infos = call("GET", f"/v1/apps/{app}/appInfos")["data"]
     info = next((i for i in infos if i["attributes"].get("appStoreState") != "READY_FOR_SALE"), infos[0])
     call("PATCH", f"/v1/appInfos/{info['id']}", {"data": {"type": "appInfos", "id": info["id"], "relationships": {
-        "primaryCategory": {"data": {"type": "appCategories", "id": "BUSINESS"}},
-        "secondaryCategory": {"data": {"type": "appCategories", "id": "FINANCE"}}}}})
+        "primaryCategory": {"data": {"type": "appCategories", "id": CFG["category"]}},
+        "secondaryCategory": {"data": {"type": "appCategories", "id": CFG["category2"]}}}}})
     locs = call("GET", f"/v1/appInfos/{info['id']}/appInfoLocalizations")["data"]
     attrs = {"name": META["name"], "subtitle": META["subtitle"], "privacyPolicyUrl": PRIVACY_URL}
     loc = next((l for l in locs if l["attributes"]["locale"] == LOCALE), None)
@@ -109,7 +105,7 @@ def version(app):
 @step("Version details + Arabic text")
 def version_text(ver):
     call("PATCH", f"/v1/appStoreVersions/{ver}", {"data": {"type": "appStoreVersions", "id": ver,
-         "attributes": {"copyright": "2026 zxe088", "releaseType": "AFTER_APPROVAL"}}})
+         "attributes": {"copyright": CFG["copyright"], "releaseType": "AFTER_APPROVAL"}}})
     locs = call("GET", f"/v1/appStoreVersions/{ver}/appStoreVersionLocalizations")["data"]
     attrs = {"description": META["description"], "keywords": META["keywords"], "promotionalText": META["promo"], "supportUrl": SUPPORT_URL}
     loc = next((l for l in locs if l["attributes"]["locale"] == LOCALE), None)
@@ -130,7 +126,7 @@ def screenshots(loc):
     else:
         s = call("POST", "/v1/appScreenshotSets", {"data": {"type": "appScreenshotSets", "attributes": {"screenshotDisplayType": "APP_IPHONE_67"},
                  "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": loc}}}}})["data"]
-    for f in sorted((HERE / "screenshots").glob("*.png")):
+    for f in sorted(SHOTS.glob("*.png")):
         b = f.read_bytes()
         sh = call("POST", "/v1/appScreenshots", {"data": {"type": "appScreenshots", "attributes": {"fileName": f.name, "fileSize": len(b)},
                   "relationships": {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": s["id"]}}}}})["data"]
@@ -167,7 +163,7 @@ def availability(app):
 
 @step("Review contact")
 def review(ver):
-    attrs = {"contactFirstName": os.getenv("REVIEW_FIRST") or "App", "contactLastName": os.getenv("REVIEW_LAST") or "Support",
+    attrs = {"contactFirstName": "Khalid", "contactLastName": "Alnashri",
              "contactEmail": os.getenv("REVIEW_EMAIL") or "Zxe088@gmail.com", "contactPhone": os.getenv("REVIEW_PHONE") or "+966530927801",
              "demoAccountRequired": False,
              "notes": (HERE / "review_notes.txt").read_text(encoding="utf-8").strip()}
@@ -192,6 +188,22 @@ def build(app, ver):
     raise RuntimeError("no processed build after 30 minutes")
 
 
+@step("Submit for review")
+def submit(app, ver):
+    subs = call("GET", f"/v1/reviewSubmissions?filter[app]={app}&filter[state]=READY_FOR_REVIEW,UNRESOLVED_ISSUES")["data"]
+    sub = subs[0] if subs else call("POST", "/v1/reviewSubmissions", {"data": {"type": "reviewSubmissions",
+          "attributes": {"platform": "IOS"}, "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})["data"]
+    try:
+        call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
+            "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub["id"]}},
+            "appStoreVersion": {"data": {"type": "appStoreVersions", "id": ver}}}}})
+    except RuntimeError as e:
+        if "already" not in str(e).lower() and "409" not in str(e):
+            raise
+    call("PATCH", f"/v1/reviewSubmissions/{sub['id']}", {"data": {"type": "reviewSubmissions", "id": sub["id"], "attributes": {"submitted": True}}})
+    print("   SUBMITTED for review")
+
+
 if __name__ == "__main__":
     app = find_app()
     content_rights(app)
@@ -206,6 +218,8 @@ if __name__ == "__main__":
     availability(app)
     review(ver)
     build(app, ver)
+    if os.getenv("SUBMIT") == "1" and not problems:
+        submit(app, ver)
     print("\n" + ("Problems:\n- " + "\n- ".join(problems) if problems else "All steps done."))
     print("Left for you in App Store Connect: App Privacy → «Data Not Collected», then Add for Review → Submit.")
     sys.exit(1 if problems else 0)

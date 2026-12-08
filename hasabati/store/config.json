@@ -1,0 +1,12 @@
+{
+ "bundle": "com.zxe088.hasabati",
+ "name": "حاسباتي - حاسبة التاجر",
+ "subtitle": "صافي البيع، الخصم، العملات",
+ "keywords": "حاسبة,تقسيط,صافي,عمولة,خصم,ضريبة,تاجر,متجر,عملات,تحويل,نسبة,مبيعات,ربح",
+ "promo": "احسب صافي مبيعاتك بعد العمولة والضريبة في ثانية.",
+ "privacy_url": "https://raw.githack.com/zxe088-lab/musalli-app/main/hasabati/store/privacy.html",
+ "support_url": "https://raw.githack.com/zxe088-lab/musalli-app/main/hasabati/store/support.html",
+ "category": "BUSINESS",
+ "category2": "FINANCE",
+ "copyright": "2026 خالد الناشري"
+}

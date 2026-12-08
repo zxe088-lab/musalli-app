@@ -1,0 +1,12 @@
+{
+ "bundle": "com.zxe088.almuadhin",
+ "name": "المؤذّن: مواقيت الصلاة",
+ "subtitle": "أذان، قبلة، أذكار، ودجت",
+ "keywords": "صلاة,مواقيت,اذان,أذان,قبلة,أذكار,سبحة,زكاة,ودجت,ام القرى,هجري,فجر,مسلم,دعاء,رمضان",
+ "promo": "مواقيت دقيقة بتقويم أم القرى، وتنبيه قبل الأذان، وودجت للشاشة الرئيسية وشاشة القفل.",
+ "privacy_url": "https://raw.githack.com/zxe088-lab/musalli-app/main/store/privacy.html",
+ "support_url": "https://raw.githack.com/zxe088-lab/musalli-app/main/store/support.html",
+ "category": "LIFESTYLE",
+ "category2": "REFERENCE",
+ "copyright": "2026 خالد الناشري"
+}
