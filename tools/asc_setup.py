@@ -207,7 +207,8 @@ def submit(app, ver):
             "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub["id"]}},
             "appStoreVersion": {"data": {"type": "appStoreVersions", "id": ver}}}}})
     except RuntimeError as e:
-        if "already" not in str(e).lower() and "409" not in str(e):
+        print("   item:", str(e)[:3000])
+        if "already" not in str(e).lower():
             raise
     call("PATCH", f"/v1/reviewSubmissions/{sub['id']}", {"data": {"type": "reviewSubmissions", "id": sub["id"], "attributes": {"submitted": True}}})
     print("   SUBMITTED for review")
