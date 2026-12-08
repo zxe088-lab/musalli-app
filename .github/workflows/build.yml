@@ -2,7 +2,9 @@ name: Build
 
 on:
   push:
+    paths-ignore: ['hasabati/**', '.github/workflows/hasabati-testflight.yml']
   pull_request:
+    paths-ignore: ['hasabati/**']
   workflow_dispatch:
 
 jobs:
