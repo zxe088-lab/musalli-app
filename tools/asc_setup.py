@@ -33,7 +33,7 @@ def call(method, path, body=None, ok=(200, 201, 204)):
                          headers={"Authorization": "Bearer " + token(), "Content-Type": "application/json"},
                          data=json.dumps(body) if body is not None else None, timeout=60)
     if r.status_code not in ok:
-        raise RuntimeError(f"{method} {path} -> {r.status_code}: {r.text[:600]}")
+        raise RuntimeError(f"{method} {path} -> {r.status_code}: {r.text[:5000]}")
     return r.json() if r.text else {}
 
 
@@ -89,7 +89,8 @@ def age_rating(info):
     attrs = {k: (False if isinstance(v, bool) else "NONE") for k, v in d["attributes"].items() if k not in skip and (isinstance(v, (bool, str)) or v is None)}
     for _ in range(6):
         try:
-            call("PATCH", f"/v1/ageRatingDeclarations/{d['id']}", {"data": {"type": "ageRatingDeclarations", "id": d["id"], "attributes": attrs}})
+            out = call("PATCH", f"/v1/ageRatingDeclarations/{d['id']}", {"data": {"type": "ageRatingDeclarations", "id": d["id"], "attributes": attrs}})
+            print("   now:", json.dumps(out["data"]["attributes"], ensure_ascii=False))
             return
         except RuntimeError as e:
             fixed = False
