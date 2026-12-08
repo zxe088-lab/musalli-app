@@ -168,7 +168,7 @@ def availability(app):
 @step("Review contact")
 def review(ver):
     attrs = {"contactFirstName": os.getenv("REVIEW_FIRST") or "App", "contactLastName": os.getenv("REVIEW_LAST") or "Support",
-             "contactEmail": os.getenv("REVIEW_EMAIL") or "", "contactPhone": os.getenv("REVIEW_PHONE") or "",
+             "contactEmail": os.getenv("REVIEW_EMAIL") or "Zxe088@gmail.com", "contactPhone": os.getenv("REVIEW_PHONE") or "+966530927801",
              "demoAccountRequired": False,
              "notes": (HERE / "review_notes.txt").read_text(encoding="utf-8").strip()}
     attrs = {k: v for k, v in attrs.items() if v != ""}
