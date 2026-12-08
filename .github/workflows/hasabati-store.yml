@@ -1,0 +1,30 @@
+name: Hasabati App Store page
+
+# يعبّي صفحة «حاسباتي» في App Store Connect (النصوص، الصور، الفئة، العمر، السعر، الدول، البناء).
+# يشتغل تلقائياً بعد كل رفع ناجح على TestFlight، أو يدوياً من Actions.
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Hasabati TestFlight]
+    types: [completed]
+
+jobs:
+  store:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'pyjwt[crypto]' requests
+      - name: Fill App Store page
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          REVIEW_FIRST: ${{ vars.REVIEW_FIRST }}
+          REVIEW_LAST: ${{ vars.REVIEW_LAST }}
+          REVIEW_EMAIL: ${{ vars.REVIEW_EMAIL }}
+          REVIEW_PHONE: ${{ vars.REVIEW_PHONE }}
+        run: python hasabati/store/asc_setup.py

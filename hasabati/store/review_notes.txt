@@ -1,0 +1,1 @@
+The app is a fully offline Arabic toolkit for small online merchants: a net-payout calculator for buy-now-pay-later orders (commission + 15% VAT on fees, editable rates), quick multi-provider comparison, a discount/VAT calculator, a currency converter with editable rates and a standard calculator. No login, no network calls, no data collection.
