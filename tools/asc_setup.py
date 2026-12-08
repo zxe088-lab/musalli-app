@@ -83,16 +83,22 @@ def app_info(app):
 
 @step("Age rating 4+")
 def age_rating(info):
+    import re
     d = call("GET", f"/v1/appInfos/{info}/ageRatingDeclaration")["data"]
-    attrs = {}
-    for k, v in d["attributes"].items():
-        if isinstance(v, bool):
-            attrs[k] = False
-        elif isinstance(v, str) or v is None:
-            if k in ("kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride", "developerAgeRatingInfoUrl"):
-                continue
-            attrs[k] = "NONE"
-    call("PATCH", f"/v1/ageRatingDeclarations/{d['id']}", {"data": {"type": "ageRatingDeclarations", "id": d["id"], "attributes": attrs}})
+    skip = {"kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride", "developerAgeRatingInfoUrl"}
+    attrs = {k: (False if isinstance(v, bool) else "NONE") for k, v in d["attributes"].items() if k not in skip and (isinstance(v, (bool, str)) or v is None)}
+    for _ in range(6):
+        try:
+            call("PATCH", f"/v1/ageRatingDeclarations/{d['id']}", {"data": {"type": "ageRatingDeclarations", "id": d["id"], "attributes": attrs}})
+            return
+        except RuntimeError as e:
+            fixed = False
+            for name, want in re.findall(r"attribute '(\w+)'\. Expected an? (\w+)", str(e)):
+                attrs[name] = False if want == "BOOLEAN" else "NONE"; fixed = True
+            for name in re.findall(r"'(\w+)' is not (?:a valid|an allowed)", str(e)):
+                attrs.pop(name, None); fixed = True
+            if not fixed:
+                raise
 
 
 def version(app):
@@ -169,9 +175,12 @@ def review(ver):
              "notes": (HERE / "review_notes.txt").read_text(encoding="utf-8").strip()}
     attrs = {k: v for k, v in attrs.items() if v != ""}
     try:
-        d = call("GET", f"/v1/appStoreVersions/{ver}/appStoreReviewDetail")["data"]
-        call("PATCH", f"/v1/appStoreReviewDetails/{d['id']}", {"data": {"type": "appStoreReviewDetails", "id": d["id"], "attributes": attrs}})
+        d = call("GET", f"/v1/appStoreVersions/{ver}/appStoreReviewDetail").get("data")
     except RuntimeError:
+        d = None
+    if d:
+        call("PATCH", f"/v1/appStoreReviewDetails/{d['id']}", {"data": {"type": "appStoreReviewDetails", "id": d["id"], "attributes": attrs}})
+    else:
         call("POST", "/v1/appStoreReviewDetails", {"data": {"type": "appStoreReviewDetails", "attributes": attrs,
              "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": ver}}}}})
 
