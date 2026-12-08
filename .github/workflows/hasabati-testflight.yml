@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['hasabati/**', '.github/workflows/hasabati-testflight.yml']
+    paths: ['hasabati/**', '.github/workflows/hasabati-testflight.yml', '!hasabati/store/**']
 
 jobs:
   testflight:
