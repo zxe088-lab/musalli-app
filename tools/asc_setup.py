@@ -85,7 +85,7 @@ def app_info(app):
 def age_rating(info):
     import re
     d = call("GET", f"/v1/appInfos/{info}/ageRatingDeclaration")["data"]
-    skip = {"kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride", "developerAgeRatingInfoUrl"}
+    skip = {"kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride", "developerAgeRatingInfoUrl", "gracRatingClassificationNumber"}
     attrs = {k: (False if isinstance(v, bool) else "NONE") for k, v in d["attributes"].items() if k not in skip and (isinstance(v, (bool, str)) or v is None)}
     for _ in range(6):
         try:
@@ -96,7 +96,7 @@ def age_rating(info):
             fixed = False
             for name, want in re.findall(r"attribute '(\w+)'\. Expected an? (\w+)", str(e)):
                 attrs[name] = False if want == "BOOLEAN" else "NONE"; fixed = True
-            for name in re.findall(r"'(\w+)' is not (?:a valid|an allowed)", str(e)):
+            for name in re.findall(r"'(\w+)' (?:is not (?:a valid|an allowed)|cannot be set)", str(e)):
                 attrs.pop(name, None); fixed = True
             if not fixed:
                 raise
