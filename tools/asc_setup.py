@@ -217,6 +217,13 @@ def submit(app, ver):
 
 if __name__ == "__main__":
     app = find_app()
+    if os.getenv("SUBMIT_ONLY") == "1":
+        vs = call("GET", f"/v1/apps/{app}/appStoreVersions?filter[platform]=IOS")["data"]
+        ready = [v for v in vs if v["attributes"]["appStoreState"] in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED")]
+        if not ready:
+            print("Nothing to submit:", [(v["attributes"]["versionString"], v["attributes"]["appStoreState"]) for v in vs]); sys.exit(0)
+        submit(app, ready[0]["id"])
+        sys.exit(1 if problems else 0)
     content_rights(app)
     info = app_info(app)
     if info:

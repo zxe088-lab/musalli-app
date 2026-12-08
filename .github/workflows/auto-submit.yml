@@ -1,0 +1,27 @@
+name: Auto submit for review
+
+# يحاول كل ساعة تقديم «حاسباتي» و«المؤذّن» للمراجعة.
+# ينجح تلقائياً أول ما تكمّل App Privacy وأسئلة App Information في App Store Connect،
+# وبعدها يكتفي بطباعة «Nothing to submit».
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: [hasabati/store, store]
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install 'pyjwt[crypto]' requests
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APP_STORE_DIR: ${{ matrix.dir }}
+          SUBMIT_ONLY: "1"
+        run: python tools/asc_setup.py
